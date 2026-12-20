@@ -1,6 +1,7 @@
+import os
 import re
 import time
-from agent import run_agent
+from nim_agent import run_agent
 
 CASES = [
     ("remote python internship paying at least 20000", {1, 5, 9, 15, 18, 20}),
@@ -34,12 +35,14 @@ def got_ids(text: str) -> set[int]:
 
 def main() -> None:
     score = 0
+    errors = 0
     for query, expected in CASES:
         try:
             text = run_agent_retry(query)
             got = got_ids(text)
         except Exception as e:
             print(f"ERROR {query!r}: {e}")
+            errors += 1
             continue
         if got == expected:
             score += 1
@@ -47,8 +50,8 @@ def main() -> None:
         else:
             print(f"FAIL {query}: missing={sorted(expected - got)} extra={sorted(got - expected)}")
             print("   RAW:", text[:200].replace("\n", " | "))
-        time.sleep(15)
-    print(f"SCORE: {score}/{len(CASES)}")
+        time.sleep(1)
+    print(f"SCORE: {score}/{len(CASES)} (errors={errors})")
 
 
 if __name__ == "__main__":

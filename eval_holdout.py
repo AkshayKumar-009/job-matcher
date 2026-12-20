@@ -1,7 +1,8 @@
 import os
 os.environ["JOBS_FILE"] = "data/jobs_real.json"
 import time
-from agent import run_agent
+from nim_agent import run_agent
+from argcheck import args_ok, last_calls
 from eval import got_ids
 from filters import JobFilters
 from jobs import search_jobs
@@ -34,22 +35,27 @@ def ask_retry(query: str) -> str:
 
 def main() -> None:
     score = 0
+    errors = 0
     for query, filt in CASES:
         expected = {j["id"] for j in search_jobs(filt)}
         try:
             text = ask_retry(query)
         except Exception as e:
             print(f"ERROR {query!r}: {e}")
+            errors += 1
             continue
         got = got_ids(text)
-        if got == expected:
+        args_bad = (not expected) and not args_ok(filt)
+        if got == expected and not args_bad:
             score += 1
             print(f"PASS {query} ({len(expected)} jobs)")
         else:
             print(f"FAIL {query}: missing={sorted(expected - got)} extra={sorted(got - expected)}")
+            if args_bad:
+                print("   ARGS WRONG, model sent:", [c.model_dump(exclude_none=True) for c in last_calls()], "| expected:", filt.model_dump(exclude_none=True, exclude_defaults=True))
             print("   RAW:", text[:200].replace("\n", " | "))
-        time.sleep(15)
-    print(f"SCORE: {score}/{len(CASES)}")
+        time.sleep(1)
+    print(f"SCORE: {score}/{len(CASES)} (errors={errors})")
 
 
 if __name__ == "__main__":
