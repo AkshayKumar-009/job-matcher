@@ -1,15 +1,36 @@
 # Job Matcher
 
-Describe the job you want in plain English and get matching jobs back, each with a
-one-line reason. An LLM turns the request into structured filters, plain Python does
-the searching, and the model may only describe jobs that the search returned, so it
-cannot invent listings.
+## What is this?
+
+Job Matcher is a small search tool for jobs and internships. Instead of filling in
+filters on a website, you just type what you want in plain English:
 
     > remote python internship paying at least 20000
     [1] Python Developer Intern, Zentrix: Remote, uses Python and SQL, pays 20000.
     [5] Machine Learning Intern, Neuronix: Remote, uses Python and PyTorch, pays 30000.
 
-How the pieces fit together, file by file, is in [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
+You get back the matching jobs, each with a one-line reason why it matches.
+
+## The basic idea
+
+A language model (LLM) is good at understanding messy human requests, but it is bad at
+being trusted with facts: if you ask it for jobs, it may invent some. So the work is
+split into two parts:
+
+1. **The LLM understands.** It reads your request and turns it into structured filters
+   such as `skills = python`, `remote = true`, `min_stipend = 20000`.
+2. **Plain Python searches.** A normal function, `search_jobs()`, applies those filters
+   to a real list of jobs (`jobs.json`) and returns the matches.
+
+The LLM then writes a one-line reason for each job, but it is only allowed to use the
+jobs the search returned and the data inside them. It never sees a job that was not
+returned, so it has nothing to invent from.
+
+    your request --> LLM --> filters --> search_jobs() --> real jobs --> LLM --> one-line reasons
+
+The filters are checked with Pydantic, so a malformed answer from the model is caught
+before it reaches the search. The step-by-step details and file-by-file explanation are
+in [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
 
 ## Quick start
 
