@@ -1,0 +1,45 @@
+import re
+import time
+from agent import run_agent
+
+CASES = [
+    ("remote python internship paying at least 20000", {1, 5, 9, 15, 18, 20}),
+    ("jobs in Delhi", {1, 7, 9, 14, 19, 23, 26}),
+    ("remote jobs in Delhi", {1, 9, 14, 23}),
+    ("sql jobs paying at least 25000", {9, 18}),
+    ("pytorch jobs", {5, 20, 28}),
+    ("rust jobs", {12}),
+    ("linux jobs that are not remote", {6, 10, 16, 26}),
+    ("remote react jobs", {3, 11, 25}),
+    ("jobs paying at least 30000", {5, 20, 28}),
+    ("python jobs in Pune", {4, 24}),
+    ("seo jobs", {14, 23}),
+    ("remote underwater basket weaving job", set()),
+]
+
+
+def got_ids(text: str) -> set[int]:
+    return {int(x) for x in re.findall(r"\[(\d+)\]", text)}
+
+
+def main() -> None:
+    score = 0
+    for query, expected in CASES:
+        try:
+            text = run_agent(query)
+            got = got_ids(text)
+        except Exception as e:
+            print(f"ERROR {query!r}: {e}")
+            continue
+        if got == expected:
+            score += 1
+            print(f"PASS {query}")
+        else:
+            print(f"FAIL {query}: missing={sorted(expected - got)} extra={sorted(got - expected)}")
+            print("   RAW:", text[:200].replace("\n", " | "))
+        time.sleep(15)
+    print(f"SCORE: {score}/{len(CASES)}")
+
+
+if __name__ == "__main__":
+    main()
