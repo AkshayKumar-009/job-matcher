@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from filters import JobFilters
 
 
@@ -18,7 +19,7 @@ def search_jobs(filters: JobFilters) -> list[dict]:
             continue
         if filters.skills and not job_skills & {s.lower() for s in filters.skills}:
             continue
-        if filters.location and filters.location.lower() not in job["location"].lower():
+        if filters.location and not re.search(r"\b" + re.escape(filters.location) + r"\b", job["location"], re.I):
             continue
         if filters.remote is not None and job["remote"] != filters.remote:
             continue
