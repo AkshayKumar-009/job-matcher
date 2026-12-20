@@ -1,3 +1,4 @@
+import os
 from google.genai import types
 from main import client, MODEL
 from filters import JobFilters, parse_query
@@ -6,6 +7,7 @@ from jobs import search_jobs
 SYSTEM = (
     "You are a job matcher. Always call search_jobs to find jobs. "
     "Only mention jobs returned by the tool. Never invent jobs. "
+    "List EVERY job the tool returns, never skip or cap the list. "
     "Output one line per job: '[id] Title, Company: reason'. "
     "The reason is one short sentence using ONLY that job's own fields "
     "(skills, location, remote, stipend, description) and the user's request. "
@@ -36,6 +38,8 @@ def run_agent(query: str, max_turns: int = 5) -> str:
         contents.append(resp.candidates[0].content)
         parts = []
         for call in calls:
+            if os.getenv("DEBUG"):
+                print("   TOOL ARGS:", dict(call.args))
             result = search_jobs(JobFilters.model_validate(call.args))
             parts.append(types.Part.from_function_response(
                 name=call.name, response={"jobs": result}))

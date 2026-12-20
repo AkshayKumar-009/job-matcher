@@ -1,8 +1,10 @@
 import json
+import os
 from filters import JobFilters
 
 
-def load_jobs(path: str = "jobs.json") -> list[dict]:
+def load_jobs(path: str | None = None) -> list[dict]:
+    path = path or os.getenv("JOBS_FILE", "jobs.json")
     with open(path) as f:
         return json.load(f)
 

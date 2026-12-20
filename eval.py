@@ -18,6 +18,16 @@ CASES = [
 ]
 
 
+def run_agent_retry(query: str) -> str:
+    for attempt in range(4):
+        try:
+            return run_agent(query)
+        except Exception as e:
+            if attempt == 3 or not any(c in str(e) for c in ("503", "429")):
+                raise
+            time.sleep(20)
+
+
 def got_ids(text: str) -> set[int]:
     return {int(x) for x in re.findall(r"\[(\d+)\]", text)}
 
@@ -26,7 +36,7 @@ def main() -> None:
     score = 0
     for query, expected in CASES:
         try:
-            text = run_agent(query)
+            text = run_agent_retry(query)
             got = got_ids(text)
         except Exception as e:
             print(f"ERROR {query!r}: {e}")
