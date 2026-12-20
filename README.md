@@ -43,6 +43,19 @@ in [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
 Use your own data with `JOBS_FILE=path/to/jobs.json`. Jobs need these fields:
 `id, title, company, location, remote, skills, stipend, description`.
 
+## The API
+
+The model is called through NVIDIA's free endpoint (build.nvidia.com). It is
+OpenAI-compatible, so the normal `openai` Python package works. Only two things change:
+
+- `base_url = "https://integrate.api.nvidia.com/v1"`
+- `api_key` comes from `NVIDIA_API_KEY` in `.env` (never committed)
+
+Each call is `client.chat.completions.create(model, messages, tools, temperature=0)`.
+Free-tier limits mean slow replies or 429/503 errors, so `nim.py` retries with backoff.
+To use another OpenAI-compatible provider, change the base URL, key and model name in
+`nim.py`.
+
 ## Real data
 
 `convert.py` maps the Kaggle

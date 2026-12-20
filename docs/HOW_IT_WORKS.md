@@ -21,12 +21,41 @@ Because the model never sees jobs that were not returned, it has nothing to inve
    list is empty it must reply exactly `No matching jobs.`
 8. The loop ends when the model stops calling tools (maximum 5 turns).
 
+## The API in detail
+
+One request to the API contains:
+
+- `model`: which model to run.
+- `messages`: the whole conversation so far. The API remembers nothing, so every call
+  sends everything again.
+- `tools`: the `search_jobs` schema, so the model may ask for it.
+- `temperature=0`: the least random answers, which makes evals more repeatable.
+
+Each message has a `role`. After one query the list looks like this:
+
+    system     "You are a job matcher. Always call search_jobs..."
+    user       "remote python internship paying at least 20000"
+    assistant  tool_calls: search_jobs({"skills": ["python"], "remote": true, ...})
+    tool       the matching jobs as JSON (tool_call_id links it to the call above)
+    assistant  "[1] Python Developer Intern, Zentrix: Remote, uses Python..."
+
+Things to know:
+
+- The model never runs `search_jobs`. It only asks for it. Our code runs it and sends
+  the result back as a `tool` message.
+- `tool_calls[i].function.arguments` is a JSON **string**, so the code does `json.loads`
+  and then Pydantic validates it.
+- The API key is sent in the request header by the SDK. It lives in `.env`, which is in
+  `.gitignore`.
+- Free-tier errors: 429 (rate limit), 5xx (server) and timeouts are retried up to 5
+  times, waiting 5s, 10s, 20s, 40s.
+
 ## Files
 
 | File | Role |
 |---|---|
 | `filters.py` | `JobFilters`: `title_keywords, skills, location, remote, min_stipend`. One model serves as the tool schema the LLM sees and the validator for what it sends back. Field descriptions carry the rules (units, formats). |
-| `jobs.py` | `load_jobs()` reads `JOBS_FILE` (default `jobs.json`). `search_jobs()` requires every set filter to match; unset filters are skipped. Skills match if any one overlaps, title keywords and location are case-insensitive substrings, `min_stipend` is `>=`. |
+| `jobs.py` | `load_jobs()` reads `JOBS_FILE` (default `jobs.json`). `search_jobs()` requires every set filter to match; unset filters are skipped. Skills match if any one overlaps, title keywords are case-insensitive substrings, location is a whole-word match, `min_stipend` is `>=`. |
 | `nim.py` | OpenAI SDK pointed at NVIDIA's endpoint. `chat()` uses `temperature=0` and retries 429/5xx/timeouts with exponential backoff. |
 | `nim_agent.py` | System prompt, tool schema, the function-calling loop, the `min_stipend` guard, and per-thread recording of the filters the model sent. |
 | `convert.py` | Converts the Kaggle CSV to the job schema. Skills come from matching a fixed vocabulary against title and description. `stipend` is yearly normalized salary divided by 12. Sampling uses `random.seed(42)`. |
