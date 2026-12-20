@@ -1,0 +1,32 @@
+import json
+from filters import JobFilters
+
+
+def load_jobs(path: str = "jobs.json") -> list[dict]:
+    with open(path) as f:
+        return json.load(f)
+
+
+def search_jobs(filters: JobFilters) -> list[dict]:
+    results = []
+    for job in load_jobs():
+        title = job["title"].lower()
+        job_skills = {s.lower() for s in job["skills"]}
+        if filters.title_keywords and not any(k.lower() in title for k in filters.title_keywords):
+            continue
+        if filters.skills and not job_skills & {s.lower() for s in filters.skills}:
+            continue
+        if filters.location and filters.location.lower() not in job["location"].lower():
+            continue
+        if filters.remote is not None and job["remote"] != filters.remote:
+            continue
+        if filters.min_stipend is not None and job["stipend"] < filters.min_stipend:
+            continue
+        results.append(job)
+    return results
+
+
+if __name__ == "__main__":
+    f = JobFilters(skills=["python"], remote=True, min_stipend=20000)
+    for j in search_jobs(f):
+        print(j["id"], j["title"], j["stipend"])
